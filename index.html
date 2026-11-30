@@ -1,0 +1,2239 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Çağlar Arası Savaş Simülatörü 2D - Krallık Seferi & Editör</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.75);
+        }
+        .glass-panel {
+            background: rgba(12, 18, 32, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+        }
+        .btn-glow-green:hover {
+            box-shadow: 0 0 22px rgba(34, 197, 94, 0.65);
+        }
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- ANA HARİTA CANVAS -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- =======================================================================
+         ANA EKRAN (MAIN MENU)
+         ======================================================================= -->
+    <div id="mainMenuScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="max-w-4xl w-full rounded-3xl glass-panel p-6 sm:p-10 shadow-2xl border border-white/15 text-center relative overflow-hidden">
+            <!-- Dekoratif Üst Parlama -->
+            <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-amber-500/20 blur-3xl pointer-events-none"></div>
+
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-black tracking-widest uppercase mb-4">
+                ⚔️ 2D Üstten Bakış Epik Savaş Motoru
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-3 drop-shadow-lg">
+                ÇAĞLAR ARASI <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500">SAVAŞ SİMÜLATÖRÜ</span>
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto mb-8 leading-relaxed">
+                Mağara adamlarından T-Rex'lere, Spartalı şövalyelerden modern tanklara ve uzay savaş gemilerine kadar ordunu kur. İster serbest editörde kendi savaşını tasarla, ister 3 düşman krallığa karşı 180 savaşlık büyük sefere çık!
+            </p>
+
+            <!-- İKİ ANA MOD SEÇENEĞİ -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                <!-- 1. SEÇENEK: EDİTÖR MODU -->
+                <div onclick="enterEditorMode()" class="group cursor-pointer rounded-2xl bg-gradient-to-br from-blue-950/90 to-slate-900/90 hover:from-blue-900/90 hover:to-slate-800/90 p-6 border-2 border-blue-500/40 hover:border-blue-400 transition-all duration-300 shadow-xl hover:shadow-blue-500/20 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-12 h-12 rounded-2xl bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-2xl">🛠️</span>
+                            <span class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-black">SERBEST MOD</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mb-2 group-hover:text-blue-300 transition">1. EDİTÖR MODU</h2>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                            Tam kontrol sende! İki tarafın da çağını seç, 15.000 bütçe ile istediğin askeri istediğin yere yerleştir, 8 farklı biyomdan birini seç ve orduları çarpıştır.
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-blue-500/20 flex items-center justify-between text-xs font-bold text-blue-400">
+                        <span>8 Biyom • Tüm Çağlar • Sınırsız Bütçe Seçeneği</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Başla →</span>
+                    </div>
+                </div>
+
+                <!-- 2. SEÇENEK: SİMÜLASYON MODU (KRALLIK SEFERİ) -->
+                <div onclick="enterSimulationMode()" class="group cursor-pointer rounded-2xl bg-gradient-to-br from-amber-950/90 via-rose-950/70 to-slate-900/90 hover:from-amber-900/90 hover:to-slate-800/90 p-6 border-2 border-amber-500/40 hover:border-amber-400 transition-all duration-300 shadow-xl hover:shadow-amber-500/20 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-12 h-12 rounded-2xl bg-amber-600/30 border border-amber-400/40 flex items-center justify-center text-2xl">👑</span>
+                            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-black">180 SAVAŞLIK SEFER</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mb-2 group-hover:text-amber-300 transition">2. SİMÜLASYON MODU</h2>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                            Eski Çağ'dan (2.500 💰) başla! 3 Düşman Krallığı sırayla yenerek çağ atla:
+                        </p>
+                        <ul class="text-[11px] space-y-1 text-slate-200 mb-4 bg-black/30 p-2.5 rounded-xl border border-white/10">
+                            <li>🌸 <strong class="text-pink-400">1. Kadınlar Birliği (Zümrüt Çağ):</strong> 30 Savaş → Orta Çağ</li>
+                            <li>🗡️ <strong class="text-yellow-400">2. Suikastçılar (Demir Çağ):</strong> 50 Savaş → Teknoloji Çağı</li>
+                            <li>👽 <strong class="text-red-400">3. Uzaylılar (İleri Çağ):</strong> 100 Savaş → İleri Çağ</li>
+                        </ul>
+                    </div>
+                    <div class="pt-3 border-t border-amber-500/20 flex items-center justify-between text-xs font-bold text-amber-400">
+                        <span id="menuCampaignProgressText">Kayıtlı İlerleme: Savaş 1 / 180</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Sefere Çık →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alt Bilgi ve İlerleme Sıfırlama -->
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>💡 İpucu: Fare tekerleği ile yakınlaştır, Boşluk (Space) + Sürükle ile haritada gez.</span>
+                <button onclick="resetCampaignProgress(event)" class="text-rose-400 hover:text-rose-300 underline font-semibold">
+                    Simülasyon İlerlemesini Sıfırla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         ÜST KONTROL BARI (OYUN İÇİ)
+         ======================================================================= -->
+    <div id="topBar" class="hidden fixed top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl glass-panel shadow-2xl max-w-[98vw]">
+        <!-- Ana Menü Dönüş -->
+        <button onclick="returnToMainMenu()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 transition">
+            🏠 Ana Menü
+        </button>
+
+        <!-- Editör İçin 8 Biyom Seçici -->
+        <div id="editorBiomeSelector" class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+            <span class="text-[11px] font-bold text-slate-400 px-1.5 hidden lg:inline">BİYOM:</span>
+            <select id="biomeDropdown" onchange="setMap(this.value)" class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-600 focus:outline-none">
+                <option value="desert">🏜️ Çöl</option>
+                <option value="nature">🌲 Doğa</option>
+                <option value="arctic">❄️ Kutup</option>
+                <option value="swamp">🐊 Bataklık</option>
+                <option value="rainforest">🌴 Yağmur Ormanları</option>
+                <option value="volcano">🌋 Yanardağlı Bölge</option>
+                <option value="rainstorm">⛈️ Durmaksızın Yağmur</option>
+                <option value="pinkish">🌸 Pembiş Biyom</option>
+            </select>
+        </div>
+
+        <!-- Simülasyon Modu Sefer Bilgi Rozeti -->
+        <div id="campaignBadge" class="hidden flex items-center gap-2 bg-slate-900/90 px-3 py-1 rounded-xl border border-amber-500/40">
+            <span id="campStageBadge" class="text-xs font-black text-amber-400">SAVAŞ 1/30</span>
+            <span class="text-slate-600">|</span>
+            <span id="campEnemyBadge" class="text-xs font-bold text-pink-400">Kadınlar Birliği (Zümrüt Çağ)</span>
+            <span class="text-slate-600 hidden sm:inline">|</span>
+            <span id="campBiomeBadge" class="text-[11px] font-semibold text-slate-300 hidden sm:inline">🌸 Pembiş Biyom</span>
+        </div>
+
+        <!-- Kamera & Hız Kontrolleri -->
+        <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+            <button onclick="zoomCamera(0.15)" title="Yakınlaştır" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-700/70 hover:bg-slate-600 transition">+</button>
+            <button onclick="resetCamera()" title="Haritayı Ortala" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700/70 hover:bg-slate-600 transition">🎯</button>
+            <button onclick="zoomCamera(-0.15)" title="Uzaklaştır" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-700/70 hover:bg-slate-600 transition">-</button>
+            <button id="speedToggleBtn" onclick="cycleGameSpeed()" title="Savaş Hızı" class="px-2 py-1 rounded-lg text-xs font-black bg-indigo-600/80 hover:bg-indigo-500 text-white transition">1x</button>
+        </div>
+
+        <!-- Savaş Başlat / Durdur / Sıfırla -->
+        <div class="flex items-center gap-1.5">
+            <button id="startBattleBtn" onclick="startBattle()" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white shadow-lg btn-glow-green transition transform active:scale-95">
+                ⚔️ SAVAŞI BAŞLAT
+            </button>
+            <button id="pauseBattleBtn" onclick="togglePause()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-lg transition">
+                ⏸️ Duraklat
+            </button>
+            <button id="resetBattleBtn" onclick="resetToSetup()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white shadow-lg transition">
+                🔄 Kuruluma Dön
+            </button>
+        </div>
+    </div>
+
+    <!-- SAVAŞ ESNASINDA CANLI SKOR HUD -->
+    <div id="battleHud" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-10 flex items-center gap-4 px-5 py-1.5 rounded-2xl glass-panel shadow-xl">
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6]"></span>
+            <span class="text-xs font-bold text-blue-400">BİZ (MAVİ):</span>
+            <span id="hudBlueCount" class="text-sm font-black text-white">0</span>
+        </div>
+        <span class="text-slate-500 font-black text-xs">VS</span>
+        <div class="flex items-center gap-2">
+            <span id="hudRedCount" class="text-sm font-black text-white">0</span>
+            <span id="hudEnemyLabel" class="text-xs font-bold text-red-400">:DÜŞMAN</span>
+            <span id="hudEnemyDot" class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         ALT SEÇİM KAPAĞI / DOCK (HARİTAYI GÖRMEK İÇİN GİZLENEBİLİR)
+         ======================================================================= -->
+    <div id="bottomDockWrapper" class="hidden fixed bottom-2 left-1/2 -translate-x-1/2 z-20 w-[98vw] max-w-6xl transition-transform duration-300">
+        <!-- Aç / Kapat Kulakçığı -->
+        <div class="flex justify-center mb-1">
+            <button id="toggleDrawerBtn" onclick="toggleBottomDrawer()" class="px-4 py-1 rounded-t-xl glass-panel border-b-0 text-[11px] font-bold text-slate-200 hover:text-white flex items-center gap-1.5 shadow-lg">
+                <span>🔽 Seçim Panelini Gizle (Haritayı Tam Gör)</span>
+            </button>
+        </div>
+
+        <!-- Alt Panel Gövdesi -->
+        <div id="bottomDrawerBody" class="rounded-2xl glass-panel shadow-2xl p-2.5 border border-white/15">
+            <!-- Üst Satır: Takım Kontrolleri -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700/70">
+                
+                <!-- Mavi Takım (Biz) Kontrolleri -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-blue-950/60 px-2.5 py-1.5 rounded-xl border border-blue-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <span class="text-xs font-black text-blue-400">BİZ (MAVİ):</span>
+                    
+                    <!-- Editörde Çağ Seçimi -->
+                    <select id="blueEraSelect" onchange="changeEra('blue', this.value)" class="bg-slate-900 text-white text-xs font-bold px-2 py-1 rounded-lg border border-blue-500/40 focus:outline-none">
+                        <option value="ancient">🦴 Eski Çağ</option>
+                        <option value="medieval">⚔️ Orta Çağ</option>
+                        <option value="modern" selected>🪖 Teknoloji Çağı</option>
+                        <option value="future">🚀 İleri Çağ</option>
+                    </select>
+                    <!-- Simülasyonda Sabit Çağ Etiketi -->
+                    <span id="blueLockedEraBadge" class="hidden bg-blue-900/90 text-blue-200 text-xs font-black px-2.5 py-1 rounded-lg border border-blue-400/40">
+                        🦴 Eski Çağ
+                    </span>
+
+                    <span id="blueGoldDisplay" class="text-xs font-black text-amber-400 px-1.5">15.000 💰</span>
+                    <button id="inf-blue" onclick="toggleInfiniteGold('blue')" title="Sınırsız Para" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/80 hover:bg-blue-700 text-blue-200 border border-blue-500/30">∞</button>
+                    <button onclick="autoFillArmy('blue')" title="Ordumuzu Otomatik Diz" class="text-[10px] px-2 py-0.5 rounded bg-blue-600/80 hover:bg-blue-500 text-white font-bold">🎲 Oto-Diz</button>
+                    <button onclick="clearArmy('blue')" title="Ordumuzu Temizle" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200">🗑️</button>
+                </div>
+
+                <!-- Orta Araçlar -->
+                <div class="flex items-center gap-1.5">
+                    <button id="brushSizeBtn" onclick="toggleBrushSize()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-300 transition">
+                        🖌️ 1x Tekli
+                    </button>
+                    <button id="eraserBtn" onclick="toggleEraser()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 border border-slate-600 text-[11px] font-bold text-slate-200 transition">
+                        🧹 Silgi: KAPALI
+                    </button>
+                </div>
+
+                <!-- Kırmızı Takım Kontrolleri (Sadece Editör Modunda Görünür) -->
+                <div id="redTeamControlBox" class="flex flex-wrap items-center gap-1.5 bg-red-950/60 px-2.5 py-1.5 rounded-xl border border-red-500/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    <span class="text-xs font-black text-red-400">KIRMIZI:</span>
+                    <select id="redEraSelect" onchange="changeEra('red', this.value)" class="bg-slate-900 text-white text-xs font-bold px-2 py-1 rounded-lg border border-red-500/40 focus:outline-none">
+                        <option value="ancient">🦴 Eski Çağ</option>
+                        <option value="medieval" selected>⚔️ Orta Çağ</option>
+                        <option value="modern">🪖 Teknoloji Çağı</option>
+                        <option value="future">🚀 İleri Çağ</option>
+                        <option value="emerald">💎 Zümrüt Çağ (Kadınlar)</option>
+                        <option value="iron">🗡️ Demir Çağ (Suikastçılar)</option>
+                    </select>
+                    <span id="redGoldDisplay" class="text-xs font-black text-amber-400 px-1.5">15.000 💰</span>
+                    <button onclick="toggleInfiniteGold('red')" id="inf-red" title="Sınırsız Para" class="text-[10px] px-1.5 py-0.5 rounded bg-red-900/80 hover:bg-red-700 text-red-200 border border-red-500/30">∞</button>
+                    <button onclick="autoFillArmy('red')" title="Kırmızı Orduyu Otomatik Diz" class="text-[10px] px-2 py-0.5 rounded bg-red-600/80 hover:bg-red-500 text-white font-bold">🎲 Diz</button>
+                    <button onclick="clearArmy('red')" title="Kırmızı Orduyu Temizle" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200">🗑️</button>
+                </div>
+
+                <!-- Simülasyon Modunda Düşman Bilgi Özeti Kutusu -->
+                <div id="campaignEnemyInfoBox" class="hidden flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-white/10">
+                    <span id="enemyKingdomDot" class="w-3 h-3 rounded-full bg-pink-500"></span>
+                    <div class="text-xs">
+                        <span class="text-slate-400 font-semibold">Rakip Ordu: </span>
+                        <strong id="enemyArmySummaryText" class="text-white">Kadınlar Birliği (12 Birim)</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alt Satır: Birim Kartları -->
+            <div id="unitListsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <!-- Mavi Birimler -->
+                <div id="blueUnitListWrapper" class="bg-blue-950/30 rounded-xl p-1.5 border border-blue-500/20">
+                    <div id="blueUnitList" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+                </div>
+
+                <!-- Kırmızı Birimler (Editörde görünür, Simülasyonda gizlenir böylece Mavi tam genişlik olur) -->
+                <div id="redUnitListWrapper" class="bg-red-950/30 rounded-xl p-1.5 border border-red-500/20">
+                    <div id="redUnitList" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         SAVAŞ SONU MODALI (EDİTÖR & SİMÜLASYON İLERLEME EKRANI)
+         ======================================================================= -->
+    <div id="victoryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center shadow-2xl border border-white/20">
+            <div id="winnerBadge" class="w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl shadow-lg">🏆</div>
+            <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-black mb-1 tracking-tight">MAVİ TAKIM KAZANDI!</h2>
+            <p id="winnerSubtitle" class="text-xs sm:text-sm text-slate-300 mb-4">Düşman ordusu tamamen yok edildi.</p>
+            
+            <!-- Çağ Atlama Özel Kutlaması -->
+            <div id="eraUnlockBanner" class="hidden mb-4 p-3 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">
+                🎉 TEBRİKLER! Yeni Çağa Yükseldin!
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-700/70 mb-5 text-left">
+                <div>
+                    <div class="text-[11px] font-bold text-blue-400">BİZİM HAYATTA KALAN</div>
+                    <div id="statBlueAlive" class="text-lg font-black text-white">0 Birim</div>
+                </div>
+                <div>
+                    <div id="statEnemyHeader" class="text-[11px] font-bold text-red-400">RAKİP HAYATTA KALAN</div>
+                    <div id="statRedAlive" class="text-lg font-black text-white">0 Birim</div>
+                </div>
+            </div>
+
+            <!-- Editör Butonları -->
+            <div id="editorModalActions" class="flex gap-2.5 justify-center">
+                <button onclick="resetToSetup()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm shadow-lg transition">
+                    🔄 Yeniden Oyna
+                </button>
+            </div>
+
+            <!-- Simülasyon Butonları -->
+            <div id="campaignModalActions" class="hidden flex gap-2.5 justify-center">
+                <button id="campRetryBtn" onclick="retryCampaignStage()" class="flex-1 py-3 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black text-sm shadow-lg transition">
+                    🔄 Savaşı Tekrarla
+                </button>
+                <button id="campNextBtn" onclick="nextCampaignStage()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-sm shadow-lg transition">
+                    ⚔️ Sonraki Savaş →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Toast -->
+    <div id="toastMsg" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/50 text-amber-300 text-xs font-bold shadow-xl">
+        Mesaj
+    </div>
+
+<script>
+/**
+ * ÇAĞLAR ARASI SAVAŞ SİMÜLATÖRÜ 2D - TAM MOTOR
+ * - Ana Menü (Editör Modu & 180 Savaşlık Krallık Seferi)
+ * - 8 Detaylı Biyom ve Dinamik Hava/Parçacık Efektleri
+ * - 6 Farklı Çağ (Eski, Orta, Teknoloji, İleri + Zümrüt Çağ + Demir Çağ)
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const WORLD_WIDTH = 3400;
+const WORLD_HEIGHT = 2000;
+const EDITOR_GOLD = 15000;
+
+// Oyun Modu & Durumu
+let appMode = 'menu';      // 'menu', 'editor', 'simulation'
+let gameState = 'setup';   // 'setup', 'battle', 'paused', 'gameover'
+let currentMap = 'desert';
+let eraserMode = false;
+let brushCount = 1;
+let isBottomDrawerOpen = true;
+let gameSpeed = 1;
+
+// Kamera
+let camera = {
+    x: WORLD_WIDTH / 2,
+    y: WORLD_HEIGHT / 2,
+    zoom: 0.6
+};
+
+// Takım Durumları ('blue' = Biz, 'red' = Rakip / Editörde Kırmızı)
+let teams = {
+    blue: {
+        gold: EDITOR_GOLD,
+        infinite: false,
+        era: 'modern',
+        selectedUnitId: 'm_soldier',
+        colorPrimary: '#2563eb',
+        colorLight: '#60a5fa',
+        colorDark: '#1e3a8a',
+        ringColor: '#bfdbfe'
+    },
+    red: {
+        gold: EDITOR_GOLD,
+        infinite: false,
+        era: 'medieval',
+        selectedUnitId: 'md_knight',
+        colorPrimary: '#dc2626',
+        colorLight: '#f87171',
+        colorDark: '#7f1d1d',
+        ringColor: '#fecaca'
+    }
+};
+
+// ============================================================================
+// SİMÜLASYON MODU (180 SAVAŞLIK KRALLIK SEFERİ) DURUMU
+// ============================================================================
+// Global Stage: 1..30 (Eski Çağ vs Kadınlar Birliği)
+//               31..80 (Orta Çağ vs Suikastçılar)
+//               81..180 (Teknoloji Çağı vs Uzaylılar)
+//               181+ (İleri Çağ unlocked - Sonsuz Meydan Okuma)
+let campaignProgress = {
+    stage: 1
+};
+
+function loadCampaignProgress() {
+    try {
+        const saved = localStorage.getItem('warSim_campaignStage_v1');
+        if (saved) {
+            const parsed = parseInt(saved, 10);
+            if (!isNaN(parsed) && parsed >= 1) {
+                campaignProgress.stage = parsed;
+            }
+        }
+    } catch (e) {}
+    updateMenuProgressText();
+}
+
+function saveCampaignProgress() {
+    try {
+        localStorage.setItem('warSim_campaignStage_v1', campaignProgress.stage.toString());
+    } catch (e) {}
+    updateMenuProgressText();
+}
+
+function resetCampaignProgress(e) {
+    if (e) e.stopPropagation();
+    campaignProgress.stage = 1;
+    saveCampaignProgress();
+    showToast('Simülasyon ilerlemesi Savaş 1 olarak sıfırlandı!');
+}
+
+function updateMenuProgressText() {
+    const el = document.getElementById('menuCampaignProgressText');
+    if (el) {
+        if (campaignProgress.stage > 180) {
+            el.textContent = `🏆 İleri Çağ Açıldı! (Ekstra Savaş ${campaignProgress.stage - 180})`;
+        } else {
+            el.textContent = `Kayıtlı İlerleme: Savaş ${campaignProgress.stage} / 180`;
+        }
+    }
+}
+
+// ============================================================================
+// ÇAĞLAR VE BİRİM KATALOĞU (CAN = PARA)
+// ============================================================================
+const UNIT_CATALOG = {
+    // 1. ESKİ ÇAĞ (Oyuncu başlangıç çağı - 2.500 para)
+    ancient: {
+        name: '🦴 Eski Çağ',
+        units: [
+            { id: 'a_caveman', name: 'Sopalı Mağara Adamı', cost: 10, radius: 13, speed: 68, range: 24, damage: 6, cooldown: 0.75, type: 'melee', weapon: 'club' },
+            { id: 'a_archer', name: 'Okçu Kadınlar', cost: 40, radius: 14, speed: 58, range: 265, damage: 11, cooldown: 1.1, type: 'ranged', proj: 'arrow', weapon: 'bow' },
+            { id: 'a_leader', name: 'Lider', cost: 100, radius: 18, speed: 64, range: 30, damage: 24, cooldown: 0.7, type: 'melee', weapon: 'spear', aura: true },
+            { id: 'a_dinorider', name: 'Dinozora Binen Vahşi', cost: 280, radius: 26, speed: 92, range: 38, damage: 52, cooldown: 0.85, type: 'melee', weapon: 'dino' },
+            { id: 'a_trex', name: 'T-Rex', cost: 400, radius: 34, speed: 76, range: 48, damage: 90, splash: 55, cooldown: 1.05, type: 'melee', weapon: 'trex' }
+        ]
+    },
+    // 2. ORTA ÇAĞ (Oyuncu 2. çağı - 5.000 para)
+    medieval: {
+        name: '⚔️ Orta Çağ',
+        units: [
+            { id: 'md_knight', name: 'Şövalye', cost: 30, radius: 15, speed: 62, range: 26, damage: 13, cooldown: 0.75, type: 'melee', weapon: 'sword' },
+            { id: 'md_spartan', name: 'Spartalı Asker', cost: 40, radius: 16, speed: 64, range: 32, damage: 16, cooldown: 0.7, type: 'melee', weapon: 'shield_spear' },
+            { id: 'md_archer', name: 'Deneyimli Okçu', cost: 50, radius: 15, speed: 58, range: 315, damage: 17, cooldown: 0.9, type: 'ranged', proj: 'arrow', weapon: 'longbow' },
+            { id: 'md_dualaxe', name: 'Çift Baltalı Asker', cost: 65, radius: 17, speed: 74, range: 28, damage: 28, cooldown: 0.65, type: 'melee', weapon: 'dualaxe' },
+            { id: 'md_king', name: 'Kral', cost: 100, radius: 19, speed: 60, range: 32, damage: 34, cooldown: 0.75, type: 'melee', weapon: 'crown_sword', aura: true },
+            { id: 'md_queen', name: 'Kraliçe', cost: 100, radius: 18, speed: 74, range: 250, damage: 25, cooldown: 0.75, type: 'ranged', proj: 'magic_arrow', weapon: 'crown_bow' },
+            { id: 'md_catapult', name: 'Mancınık', cost: 140, radius: 26, speed: 30, range: 550, damage: 68, splash: 75, cooldown: 2.5, type: 'ranged', proj: 'boulder', weapon: 'catapult' }
+        ]
+    },
+    // 3. TEKNOLOJİ ÇAĞI (Oyuncu 3. çağı - 10.000 para)
+    modern: {
+        name: '🪖 Teknoloji Çağı',
+        units: [
+            { id: 'm_soldier', name: 'Silahlı Asker', cost: 70, radius: 15, speed: 64, range: 325, damage: 15, cooldown: 0.34, type: 'ranged', proj: 'bullet', weapon: 'rifle' },
+            { id: 'm_commander', name: 'Komutan', cost: 100, radius: 17, speed: 68, range: 345, damage: 23, cooldown: 0.32, type: 'ranged', proj: 'bullet', weapon: 'commander', aura: true },
+            { id: 'm_humvee', name: 'Silahlı Araç', cost: 125, radius: 23, speed: 98, range: 365, damage: 19, cooldown: 0.22, type: 'ranged', proj: 'bullet', weapon: 'car' },
+            { id: 'm_heli', name: 'Silahlı Helikopter', cost: 175, radius: 26, speed: 112, range: 405, damage: 29, splash: 42, cooldown: 0.44, type: 'air', proj: 'rocket', weapon: 'heli' },
+            { id: 'm_plane', name: 'Silahlı Uçak', cost: 175, radius: 25, speed: 165, range: 385, damage: 25, cooldown: 0.2, type: 'air', proj: 'bullet', weapon: 'jet' },
+            { id: 'm_tank', name: 'Tank', cost: 200, radius: 28, speed: 48, range: 485, damage: 88, splash: 72, cooldown: 1.75, type: 'ranged', proj: 'shell', weapon: 'tank' },
+            { id: 'm_missilejet', name: 'Füze Atan Uçak', cost: 250, radius: 28, speed: 155, range: 620, damage: 115, splash: 85, cooldown: 2.0, type: 'air', proj: 'missile', weapon: 'bomber' }
+        ]
+    },
+    // 4. İLERİ ÇAĞ (Oyuncu 4. çağı & 3. Düşman Uzaylılar)
+    future: {
+        name: '🚀 İleri Çağ',
+        units: [
+            { id: 'f_laser', name: 'Lazer Askeri', cost: 90, radius: 15, speed: 70, range: 365, damage: 21, cooldown: 0.3, type: 'ranged', proj: 'laser', weapon: 'laser_rifle' },
+            { id: 'f_cyber', name: 'Siber Suikastçı', cost: 130, radius: 16, speed: 128, range: 32, damage: 48, cooldown: 0.45, type: 'melee', weapon: 'energy_blade' },
+            { id: 'f_plasmatank', name: 'Plazma Tankı', cost: 260, radius: 29, speed: 56, range: 525, damage: 118, splash: 80, cooldown: 1.5, type: 'ranged', proj: 'plasma', weapon: 'plasma_tank' },
+            { id: 'f_mech', name: 'Savaş Mech Robotu', cost: 350, radius: 32, speed: 60, range: 465, damage: 68, splash: 55, cooldown: 0.65, type: 'ranged', proj: 'laser_heavy', weapon: 'mech' },
+            { id: 'f_starship', name: 'Uzay Savaş Gemisi', cost: 450, radius: 35, speed: 132, range: 650, damage: 148, splash: 95, cooldown: 1.7, type: 'air', proj: 'orbital', weapon: 'starship' }
+        ]
+    },
+    // DÜŞMAN ÖZEL ÇAĞ 1: ZÜMRÜT ÇAĞ (Kadınlar Birliği - Pembe Renk)
+    emerald: {
+        name: '💎 Zümrüt Çağ (Kadınlar Birliği)',
+        units: [
+            { id: 'em_archer', name: 'Okçu Kadınlar', cost: 50, radius: 15, speed: 62, range: 300, damage: 15, cooldown: 0.9, type: 'ranged', proj: 'arrow', weapon: 'bow' },
+            { id: 'em_knight', name: 'Şövalye Kadınlar', cost: 65, radius: 16, speed: 68, range: 28, damage: 22, cooldown: 0.68, type: 'melee', weapon: 'shield_spear' },
+            { id: 'em_mace', name: 'Gürz Taşıyan Kadın Asker', cost: 75, radius: 17, speed: 65, range: 30, damage: 29, cooldown: 0.72, type: 'melee', weapon: 'mace' },
+            { id: 'em_queen', name: 'Güçlü Okçu Kraliçe', cost: 100, radius: 19, speed: 72, range: 350, damage: 28, cooldown: 0.65, type: 'ranged', proj: 'magic_arrow', weapon: 'crown_bow', aura: true },
+            { id: 'em_catapult', name: 'Mancınık Kullanan Kadınlar', cost: 140, radius: 26, speed: 30, range: 540, damage: 65, splash: 75, cooldown: 2.5, type: 'ranged', proj: 'boulder', weapon: 'catapult' }
+        ]
+    },
+    // DÜŞMAN ÖZEL ÇAĞ 2: DEMİR ÇAĞ (Suikastçılar - Sarı Renk)
+    iron: {
+        name: '🗡️ Demir Çağ (Suikastçılar)',
+        units: [
+            { id: 'ir_assassin', name: 'Suikastçı İki Kılıçlı', cost: 50, radius: 15, speed: 96, range: 26, damage: 22, cooldown: 0.52, type: 'melee', weapon: 'dualaxe' },
+            { id: 'ir_horsearcher', name: 'Atlı Okçu Askerler', cost: 70, radius: 18, speed: 105, range: 290, damage: 18, cooldown: 0.85, type: 'ranged', proj: 'arrow', weapon: 'horse_bow' },
+            { id: 'ir_lancer', name: 'Atlı Mızraklı Askerler', cost: 75, radius: 19, speed: 112, range: 36, damage: 28, cooldown: 0.68, type: 'melee', weapon: 'horse_spear' },
+            { id: 'ir_king', name: 'Atlı Gürz Taşıyan Kral', cost: 110, radius: 22, speed: 100, range: 38, damage: 42, cooldown: 0.7, type: 'melee', weapon: 'horse_mace', aura: true },
+            { id: 'ir_queen', name: 'Atlı Deneyimli Okçu Kraliçe', cost: 110, radius: 20, speed: 108, range: 340, damage: 30, cooldown: 0.62, type: 'ranged', proj: 'magic_arrow', weapon: 'horse_bow', aura: true },
+            { id: 'ir_firecatapult', name: 'Ateşli Odun Atan Mancınık', cost: 150, radius: 27, speed: 30, range: 560, damage: 75, splash: 85, cooldown: 2.4, type: 'ranged', proj: 'fire_log', weapon: 'catapult' }
+        ]
+    }
+};
+
+const UNIT_MAP = {};
+Object.values(UNIT_CATALOG).forEach(era => {
+    era.units.forEach(u => { UNIT_MAP[u.id] = u; });
+});
+
+// Oyun Varlıkları
+let units = [];
+let savedSetupUnits = [];
+let projectiles = [];
+let particles = [];
+let craters = [];
+let mapProps = [];
+let weatherParticles = []; // Yağmur, kıvılcım ve kiraz çiçeği yaprakları
+
+// Girdi Durumu
+let isDraggingCamera = false;
+let isPaintingUnits = false;
+let lastMouse = { x: 0, y: 0 };
+let mouseWorld = { x: 0, y: 0 };
+let spacePressed = false;
+let heliRotorAngle = 0;
+let lightningFlash = 0;
+
+// ============================================================================
+// 8 BİYOM OLUŞTURUCU VE HAVA DURUMU PARÇACIKLARI
+// ============================================================================
+function generateMapProps() {
+    mapProps = [];
+    const propCount = currentMap === 'rainforest' ? 210 : 145;
+    for (let i = 0; i < propCount; i++) {
+        const x = 70 + Math.random() * (WORLD_WIDTH - 140);
+        const y = 70 + Math.random() * (WORLD_HEIGHT - 140);
+        if (Math.abs(x - WORLD_WIDTH / 2) < 55) continue;
+
+        mapProps.push({
+            x,
+            y,
+            size: 14 + Math.random() * 30,
+            angle: Math.random() * Math.PI * 2,
+            variant: Math.floor(Math.random() * 3)
+        });
+    }
+    initWeatherParticles();
+}
+
+function initWeatherParticles() {
+    weatherParticles = [];
+    if (currentMap === 'rainstorm' || currentMap === 'rainforest') {
+        const count = currentMap === 'rainstorm' ? 260 : 90;
+        for (let i = 0; i < count; i++) {
+            weatherParticles.push({
+                x: Math.random() * WORLD_WIDTH,
+                y: Math.random() * WORLD_HEIGHT,
+                len: 14 + Math.random() * 18,
+                speed: 650 + Math.random() * 300
+            });
+        }
+    } else if (currentMap === 'volcano') {
+        for (let i = 0; i < 110; i++) {
+            weatherParticles.push({
+                x: Math.random() * WORLD_WIDTH,
+                y: Math.random() * WORLD_HEIGHT,
+                size: 2 + Math.random() * 3.5,
+                speedY: -25 - Math.random() * 45,
+                drift: (Math.random() - 0.5) * 30
+            });
+        }
+    } else if (currentMap === 'pinkish') {
+        for (let i = 0; i < 120; i++) {
+            weatherParticles.push({
+                x: Math.random() * WORLD_WIDTH,
+                y: Math.random() * WORLD_HEIGHT,
+                size: 3 + Math.random() * 4,
+                speedX: 25 + Math.random() * 35,
+                speedY: 18 + Math.random() * 25,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+    }
+}
+
+function setMap(mapType) {
+    currentMap = mapType;
+    const dropdown = document.getElementById('biomeDropdown');
+    if (dropdown) dropdown.value = mapType;
+    generateMapProps();
+    craters = [];
+}
+
+// ============================================================================
+// ANA MENÜ VE MOD GEÇİŞLERİ
+// ============================================================================
+function returnToMainMenu() {
+    gameState = 'setup';
+    appMode = 'menu';
+    units = [];
+    projectiles = [];
+    particles = [];
+    craters = [];
+
+    document.getElementById('mainMenuScreen').classList.remove('hidden');
+    document.getElementById('topBar').classList.add('hidden');
+    document.getElementById('bottomDockWrapper').classList.add('hidden');
+    document.getElementById('battleHud').classList.add('hidden');
+    document.getElementById('victoryModal').classList.add('hidden');
+    updateMenuProgressText();
+}
+
+function enterEditorMode() {
+    appMode = 'editor';
+    gameState = 'setup';
+    units = [];
+    projectiles = [];
+    particles = [];
+    craters = [];
+
+    // Takım renklerini standart Mavi vs Kırmızı yap
+    teams.blue = {
+        gold: EDITOR_GOLD,
+        infinite: false,
+        era: 'modern',
+        selectedUnitId: 'm_soldier',
+        colorPrimary: '#2563eb',
+        colorLight: '#60a5fa',
+        colorDark: '#1e3a8a',
+        ringColor: '#bfdbfe'
+    };
+    teams.red = {
+        gold: EDITOR_GOLD,
+        infinite: false,
+        era: 'medieval',
+        selectedUnitId: 'md_knight',
+        colorPrimary: '#dc2626',
+        colorLight: '#f87171',
+        colorDark: '#7f1d1d',
+        ringColor: '#fecaca'
+    };
+
+    // UI Elemanlarını Editör için ayarla
+    document.getElementById('mainMenuScreen').classList.add('hidden');
+    document.getElementById('topBar').classList.remove('hidden');
+    document.getElementById('bottomDockWrapper').classList.remove('hidden');
+    document.getElementById('editorBiomeSelector').classList.remove('hidden');
+    document.getElementById('campaignBadge').classList.add('hidden');
+
+    document.getElementById('blueEraSelect').classList.remove('hidden');
+    document.getElementById('blueEraSelect').value = 'modern';
+    document.getElementById('blueLockedEraBadge').classList.add('hidden');
+    document.getElementById('inf-blue').classList.remove('hidden');
+
+    document.getElementById('redTeamControlBox').classList.remove('hidden');
+    document.getElementById('campaignEnemyInfoBox').classList.add('hidden');
+    document.getElementById('redUnitListWrapper').classList.remove('hidden');
+    document.getElementById('unitListsGrid').className = 'grid grid-cols-1 md:grid-cols-2 gap-2';
+
+    document.getElementById('hudEnemyLabel').textContent = ':KIRMIZI';
+    document.getElementById('hudEnemyDot').className = 'w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]';
+
+    renderUnitList('blue');
+    renderUnitList('red');
+    updateGoldDisplays();
+    resetCamera();
+}
+
+// ============================================================================
+// SİMÜLASYON MODU (180 SAVAŞLIK KRALLIK SEFERİ) MANTIĞI
+// ============================================================================
+function getCampaignStageConfig(stageNum) {
+    // 1..30: Eski Çağ (2500 Para) vs 1. Düşman Kadınlar Birliği (Pembe - Zümrüt Çağ)
+    if (stageNum <= 30) {
+        const subStage = stageNum; // 1..30
+        const biomes = ['pinkish', 'nature', 'rainforest', 'pinkish'];
+        return {
+            phase: 1,
+            subStage,
+            subTotal: 30,
+            playerEra: 'ancient',
+            playerGold: 2500,
+            enemyName: 'Kadınlar Birliği',
+            enemyEra: 'emerald',
+            enemyColorPrimary: '#db2777', // Pembe
+            enemyColorLight: '#f472b6',
+            enemyColorDark: '#831843',
+            enemyRing: '#fbcfe8',
+            enemyDotClass: 'bg-pink-500',
+            enemyTextClass: 'text-pink-400',
+            // Zorluk ölçeklemesi: 1. savaşta 800 bütçe -> 30. savaşta 3600 bütçe
+            enemyBudget: Math.round(750 + (subStage - 1) * 98),
+            biome: biomes[(subStage - 1) % biomes.length]
+        };
+    }
+    // 31..80: Orta Çağ (5000 Para) vs 2. Düşman Suikastçılar (Sarı - Demir Çağ)
+    if (stageNum <= 80) {
+        const subStage = stageNum - 30; // 1..50
+        const biomes = ['desert', 'swamp', 'rainstorm', 'volcano'];
+        return {
+            phase: 2,
+            subStage,
+            subTotal: 50,
+            playerEra: 'medieval',
+            playerGold: 5000,
+            enemyName: 'Suikastçılar Krallığı',
+            enemyEra: 'iron',
+            enemyColorPrimary: '#ca8a04', // Sarı / Altın
+            enemyColorLight: '#facc15',
+            enemyColorDark: '#713f12',
+            enemyRing: '#fef08a',
+            enemyDotClass: 'bg-yellow-400',
+            enemyTextClass: 'text-yellow-400',
+            // Zorluk ölçeklemesi: 1. savaşta 2200 bütçe -> 50. savaşta 7600 bütçe
+            enemyBudget: Math.round(2100 + (subStage - 1) * 112),
+            biome: biomes[(subStage - 1) % biomes.length]
+        };
+    }
+    // 81..180: Teknoloji Çağı (10000 Para) vs 3. Düşman Uzaylılar (Kırmızı - İleri Çağ)
+    if (stageNum <= 180) {
+        const subStage = stageNum - 80; // 1..100
+        const biomes = ['volcano', 'arctic', 'rainstorm', 'desert'];
+        return {
+            phase: 3,
+            subStage,
+            subTotal: 100,
+            playerEra: 'modern',
+            playerGold: 10000,
+            enemyName: 'Uzaylı İstilacılar',
+            enemyEra: 'future',
+            enemyColorPrimary: '#dc2626', // Kırmızı
+            enemyColorLight: '#f87171',
+            enemyColorDark: '#7f1d1d',
+            enemyRing: '#fecaca',
+            enemyDotClass: 'bg-red-500',
+            enemyTextClass: 'text-red-400',
+            // Zorluk ölçeklemesi: 1. savaşta 4500 bütçe -> 100. savaşta 16500 bütçe
+            enemyBudget: Math.round(4400 + (subStage - 1) * 122),
+            biome: biomes[(subStage - 1) % biomes.length]
+        };
+    }
+    // 181+: Oyuncu İleri Çağı (15.000 para) açtı! Ekstra Uzaylı Savaşları
+    const extraStage = stageNum - 180;
+    return {
+        phase: 4,
+        subStage: extraStage,
+        subTotal: 999,
+        playerEra: 'future',
+        playerGold: 15000,
+        enemyName: 'Galaktik Uzaylı İmparatorluğu',
+        enemyEra: 'future',
+        enemyColorPrimary: '#dc2626',
+        enemyColorLight: '#f87171',
+        enemyColorDark: '#7f1d1d',
+        enemyRing: '#fecaca',
+        enemyDotClass: 'bg-red-500',
+        enemyTextClass: 'text-red-400',
+        enemyBudget: 15000 + extraStage * 500,
+        biome: 'volcano'
+    };
+}
+
+function enterSimulationMode() {
+    appMode = 'simulation';
+    setupCampaignStage(campaignProgress.stage);
+}
+
+function setupCampaignStage(stageNum) {
+    gameState = 'setup';
+    units = [];
+    savedSetupUnits = [];
+    projectiles = [];
+    particles = [];
+    craters = [];
+
+    const cfg = getCampaignStageConfig(stageNum);
+    setMap(cfg.biome);
+
+    // Oyuncu Takımı Ayarları (Kesinlikle Zümrüt veya Demir çağ olmaz)
+    teams.blue = {
+        gold: cfg.playerGold,
+        infinite: false,
+        era: cfg.playerEra,
+        selectedUnitId: UNIT_CATALOG[cfg.playerEra].units[0].id,
+        colorPrimary: '#2563eb',
+        colorLight: '#60a5fa',
+        colorDark: '#1e3a8a',
+        ringColor: '#bfdbfe'
+    };
+
+    // Düşman Krallık Ayarları
+    teams.red = {
+        gold: cfg.enemyBudget,
+        infinite: false,
+        era: cfg.enemyEra,
+        selectedUnitId: UNIT_CATALOG[cfg.enemyEra].units[0].id,
+        colorPrimary: cfg.enemyColorPrimary,
+        colorLight: cfg.enemyColorLight,
+        colorDark: cfg.enemyColorDark,
+        ringColor: cfg.enemyRing
+    };
+
+    // Düşman Ordusunu Haritanın Sağına Taktiksel Dizilimle Oluştur
+    generateCampaignEnemyArmy(cfg);
+
+    // UI Elemanlarını Simülasyon Moduna Göre Güncelle
+    document.getElementById('mainMenuScreen').classList.add('hidden');
+    document.getElementById('topBar').classList.remove('hidden');
+    document.getElementById('bottomDockWrapper').classList.remove('hidden');
+    document.getElementById('victoryModal').classList.add('hidden');
+    document.getElementById('battleHud').classList.add('hidden');
+
+    document.getElementById('startBattleBtn').classList.remove('hidden');
+    document.getElementById('pauseBattleBtn').classList.add('hidden');
+    document.getElementById('resetBattleBtn').classList.add('hidden');
+
+    document.getElementById('editorBiomeSelector').classList.add('hidden');
+    document.getElementById('campaignBadge').classList.remove('hidden');
+
+    document.getElementById('campStageBadge').textContent = cfg.phase === 4
+        ? `FİNAL SONRASI SAVAŞ ${cfg.subStage}`
+        : `SAVAŞ ${cfg.subStage}/${cfg.subTotal}`;
+    document.getElementById('campEnemyBadge').textContent = `${cfg.enemyName} (${UNIT_CATALOG[cfg.enemyEra].name.split(' ')[1]} Çağ)`;
+    document.getElementById('campEnemyBadge').className = `text-xs font-bold ${cfg.enemyTextClass}`;
+
+    const biomeNames = {
+        desert: '🏜️ Çöl', nature: '🌲 Doğa', arctic: '❄️ Kutup', swamp: '🐊 Bataklık',
+        rainforest: '🌴 Yağmur Ormanları', volcano: '🌋 Yanardağ', rainstorm: '⛈️ Yağmurlu Bölge', pinkish: '🌸 Pembiş Biyom'
+    };
+    document.getElementById('campBiomeBadge').textContent = biomeNames[cfg.biome];
+
+    // Oyuncu Çağ Seçiciyi Kilitli Göster
+    document.getElementById('blueEraSelect').classList.add('hidden');
+    document.getElementById('inf-blue').classList.add('hidden');
+    const lockedBadge = document.getElementById('blueLockedEraBadge');
+    lockedBadge.classList.remove('hidden');
+    lockedBadge.textContent = UNIT_CATALOG[cfg.playerEra].name;
+
+    // Kırmızı Editör Kontrolünü Gizle, Düşman Özeti Göster
+    document.getElementById('redTeamControlBox').classList.add('hidden');
+    document.getElementById('campaignEnemyInfoBox').classList.remove('hidden');
+    document.getElementById('enemyKingdomDot').className = `w-3 h-3 rounded-full ${cfg.enemyDotClass}`;
+    document.getElementById('enemyArmySummaryText').textContent = `${cfg.enemyName} (${units.length} Birim • Güç: ${cfg.enemyBudget}💰)`;
+
+    document.getElementById('redUnitListWrapper').classList.add('hidden');
+    document.getElementById('unitListsGrid').className = 'grid grid-cols-1 gap-2';
+
+    document.getElementById('hudEnemyLabel').textContent = `:${cfg.enemyName.toUpperCase()}`;
+    document.getElementById('hudEnemyDot').className = `w-3 h-3 rounded-full ${cfg.enemyDotClass}`;
+
+    renderUnitList('blue');
+    updateGoldDisplays();
+    resetCamera();
+    showToast(`⚔️ ${cfg.enemyName} ile Savaş ${cfg.subStage}/${cfg.subTotal} Hazır!`);
+}
+
+// Düşman Krallık Ordusunu Zorluk Seviyesine Göre Taktiksel Diz
+function generateCampaignEnemyArmy(cfg) {
+    const eraUnits = UNIT_CATALOG[cfg.enemyEra].units;
+    const minX = WORLD_WIDTH / 2 + 120;
+    const maxX = WORLD_WIDTH - 140;
+    const minY = 160;
+    const maxY = WORLD_HEIGHT - 160;
+
+    let budget = cfg.enemyBudget;
+    // İlerleyen savaşlarda daha pahalı/güçlü elit askerlerin çıkma olasılığı artar
+    const difficultyRatio = Math.min(1, cfg.subStage / cfg.subTotal);
+
+    let attempts = 0;
+    while (budget >= 50 && attempts < 1000) {
+        attempts++;
+        const affordable = eraUnits.filter(u => u.cost <= budget);
+        if (affordable.length === 0) break;
+
+        // Zorluk arttıkça pahalı birimleri tercih et
+        let chosen;
+        if (Math.random() < 0.35 + difficultyRatio * 0.5) {
+            chosen = affordable[affordable.length - 1];
+        } else {
+            chosen = affordable[Math.floor(Math.random() * affordable.length)];
+        }
+
+        // Taktiksel Dizilim: Yakın dövüş & süvariler ön safta, okçular ortada, mancınık/ağır silahlar arkada
+        let rx;
+        if (chosen.type === 'melee') {
+            rx = minX + (maxX - minX) * (0.05 + Math.random() * 0.38);
+        } else if (chosen.splash && chosen.range > 450) {
+            rx = minX + (maxX - minX) * (0.65 + Math.random() * 0.32);
+        } else {
+            rx = minX + (maxX - minX) * (0.32 + Math.random() * 0.45);
+        }
+        const ry = minY + Math.random() * (maxY - minY);
+
+        let overlap = false;
+        for (let u of units) {
+            if (Math.hypot(u.x - rx, u.y - ry) < (u.def.radius + chosen.radius) * 1.15) {
+                overlap = true;
+                break;
+            }
+        }
+        if (!overlap) {
+            units.push(createUnitInstance('red', chosen, rx, ry));
+            budget -= chosen.cost;
+        }
+    }
+}
+
+function nextCampaignStage() {
+    campaignProgress.stage++;
+    saveCampaignProgress();
+    setupCampaignStage(campaignProgress.stage);
+}
+
+function retryCampaignStage() {
+    setupCampaignStage(campaignProgress.stage);
+}
+
+// ============================================================================
+// ORTAK OYUN VE BİRİM YÖNETİMİ
+// ============================================================================
+let toastTimeout;
+function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.classList.remove('opacity-0');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0');
+    }, 2400);
+}
+
+function changeEra(team, eraKey) {
+    teams[team].era = eraKey;
+    teams[team].selectedUnitId = UNIT_CATALOG[eraKey].units[0].id;
+    renderUnitList(team);
+}
+
+function renderUnitList(team) {
+    const container = document.getElementById(team + 'UnitList');
+    const eraKey = teams[team].era;
+    const list = UNIT_CATALOG[eraKey].units;
+    const isBlue = team === 'blue';
+
+    container.innerHTML = list.map(u => {
+        const isSelected = teams[team].selectedUnitId === u.id && !eraserMode;
+        const activeClasses = isSelected
+            ? (isBlue ? 'bg-blue-600/40 border-blue-400 ring-1 ring-blue-400' : 'bg-red-600/40 border-red-400 ring-1 ring-red-400')
+            : 'bg-slate-800/70 border-slate-700/70 hover:bg-slate-700/80';
+
+        const typeLabel = u.type === 'air' ? '✈️ Hava' : (u.type === 'ranged' ? '🎯 Menzil' : '⚔️ Yakın');
+
+        return `
+            <div onclick="selectUnit('${team}', '${u.id}')" 
+                 class="cursor-pointer flex-shrink-0 w-36 p-1.5 rounded-xl border transition flex items-center gap-2 ${activeClasses}">
+                <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center font-black text-[11px] text-white shadow-inner border-2 ${isBlue ? 'bg-blue-600 border-blue-300' : 'bg-red-600 border-red-300'}">
+                    ${u.cost}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[11px] font-bold text-white truncate" title="${u.name}">${u.name}</div>
+                    <div class="text-[10px] text-amber-300 font-bold flex items-center justify-between">
+                        <span>${u.cost}💰</span>
+                        <span class="text-slate-400 font-normal">${typeLabel}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleBottomDrawer() {
+    isBottomDrawerOpen = !isBottomDrawerOpen;
+    const body = document.getElementById('bottomDrawerBody');
+    const btn = document.getElementById('toggleDrawerBtn');
+    if (isBottomDrawerOpen) {
+        body.classList.remove('hidden');
+        btn.innerHTML = '<span>🔽 Seçim Panelini Gizle (Haritayı Tam Gör)</span>';
+    } else {
+        body.classList.add('hidden');
+        btn.innerHTML = '<span>🔼 Seçim Panelini Aç</span>';
+    }
+}
+
+function toggleBrushSize() {
+    brushCount = brushCount === 1 ? 5 : 1;
+    document.getElementById('brushSizeBtn').textContent = brushCount === 1 ? '🖌️ 1x Tekli' : '🖌️ 5x Grup';
+}
+
+function cycleGameSpeed() {
+    gameSpeed = gameSpeed === 1 ? 2 : (gameSpeed === 2 ? 3 : 1);
+    document.getElementById('speedToggleBtn').textContent = `${gameSpeed}x`;
+    showToast(`Oyun Hızı: ${gameSpeed}x`);
+}
+
+function selectUnit(team, unitId) {
+    if (eraserMode) toggleEraser();
+    teams[team].selectedUnitId = unitId;
+    renderUnitList(team);
+}
+
+function toggleInfiniteGold(team) {
+    if (appMode === 'simulation') return;
+    teams[team].infinite = !teams[team].infinite;
+    const btn = document.getElementById('inf-' + team);
+    if (teams[team].infinite) {
+        btn.classList.add('bg-amber-500', 'text-slate-950', 'font-black');
+    } else {
+        btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-black');
+    }
+    updateGoldDisplays();
+}
+
+function updateGoldDisplays() {
+    document.getElementById('blueGoldDisplay').textContent = teams.blue.infinite ? '∞ Sınırsız' : `${teams.blue.gold.toLocaleString('tr-TR')} 💰`;
+    document.getElementById('redGoldDisplay').textContent = teams.red.infinite ? '∞ Sınırsız' : `${teams.red.gold.toLocaleString('tr-TR')} 💰`;
+}
+
+function toggleEraser() {
+    eraserMode = !eraserMode;
+    const btn = document.getElementById('eraserBtn');
+    if (eraserMode) {
+        btn.innerHTML = '🧹 Silgi: <span class="text-rose-300">AÇIK</span>';
+        btn.classList.add('bg-rose-700', 'border-rose-400');
+        canvas.style.cursor = 'not-allowed';
+    } else {
+        btn.innerHTML = '🧹 Silgi: KAPALI';
+        btn.classList.remove('bg-rose-700', 'border-rose-400');
+        canvas.style.cursor = 'crosshair';
+    }
+    renderUnitList('blue');
+    if (appMode === 'editor') renderUnitList('red');
+}
+
+function createUnitInstance(team, unitDef, x, y) {
+    return {
+        id: Math.random().toString(36).substr(2, 9),
+        team,
+        def: unitDef,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        hp: unitDef.cost,
+        maxHp: unitDef.cost,
+        angle: team === 'blue' ? 0 : Math.PI,
+        cooldownTimer: Math.random() * 0.4,
+        attackAnim: 0,
+        hitFlash: 0
+    };
+}
+
+function tryPlaceUnitAt(worldX, worldY) {
+    if (gameState !== 'setup' || appMode === 'menu') return;
+    if (worldX < 35 || worldX > WORLD_WIDTH - 35 || worldY < 35 || worldY > WORLD_HEIGHT - 35) return;
+
+    const midX = WORLD_WIDTH / 2;
+    if (Math.abs(worldX - midX) < 25) return;
+
+    // Simülasyon modunda oyuncu sadece sol (Mavi) tarafa asker koyabilir!
+    if (appMode === 'simulation' && worldX >= midX) {
+        showToast('Simülasyon modunda sadece sol (Mavi) bölgeye asker yerleştirebilirsin!');
+        isPaintingUnits = false;
+        return;
+    }
+
+    const team = worldX < midX ? 'blue' : 'red';
+    const unitDef = UNIT_MAP[teams[team].selectedUnitId];
+    if (!unitDef) return;
+
+    for (let c = 0; c < brushCount; c++) {
+        const offsetX = c === 0 ? 0 : (Math.random() - 0.5) * (unitDef.radius * 4.5);
+        const offsetY = c === 0 ? 0 : (Math.random() - 0.5) * (unitDef.radius * 4.5);
+        const px = Math.max(40, Math.min(WORLD_WIDTH - 40, worldX + offsetX));
+        const py = Math.max(40, Math.min(WORLD_HEIGHT - 40, worldY + offsetY));
+
+        if (team === 'blue' && px > midX - 25) continue;
+        if (team === 'red' && px < midX + 25) continue;
+
+        let overlap = false;
+        for (let u of units) {
+            if (Math.hypot(u.x - px, u.y - py) < (u.def.radius + unitDef.radius) * 0.85) {
+                overlap = true;
+                break;
+            }
+        }
+        if (overlap) continue;
+
+        if (!teams[team].infinite && teams[team].gold < unitDef.cost) {
+            if (c === 0) showToast(`${team === 'blue' ? 'Mavi' : 'Kırmızı'} takımın parası yetersiz!`);
+            isPaintingUnits = false;
+            return;
+        }
+
+        if (!teams[team].infinite) {
+            teams[team].gold -= unitDef.cost;
+            updateGoldDisplays();
+        }
+
+        units.push(createUnitInstance(team, unitDef, px, py));
+        spawnDust(px, py, 4, '#ffffff');
+    }
+}
+
+function tryEraseUnitAt(worldX, worldY) {
+    if (gameState !== 'setup' || appMode === 'menu') return;
+    for (let i = units.length - 1; i >= 0; i--) {
+        const u = units[i];
+        // Simülasyon modunda düşman askerleri silinemez
+        if (appMode === 'simulation' && u.team === 'red') continue;
+
+        if (Math.hypot(u.x - worldX, u.y - worldY) <= u.def.radius + 10) {
+            if (!teams[u.team].infinite) {
+                teams[u.team].gold += u.def.cost;
+                updateGoldDisplays();
+            }
+            units.splice(i, 1);
+            return;
+        }
+    }
+}
+
+function autoFillArmy(team) {
+    if (gameState !== 'setup') return;
+    if (appMode === 'simulation' && team === 'red') return;
+
+    const eraUnits = UNIT_CATALOG[teams[team].era].units;
+    const isBlue = team === 'blue';
+    const minX = isBlue ? 120 : WORLD_WIDTH / 2 + 80;
+    const maxX = isBlue ? WORLD_WIDTH / 2 - 80 : WORLD_WIDTH - 120;
+    const minY = 150;
+    const maxY = WORLD_HEIGHT - 150;
+
+    let budget = teams[team].infinite ? 6000 : teams[team].gold;
+    let attempts = 0;
+
+    while (budget >= 10 && attempts < 850) {
+        attempts++;
+        const affordable = eraUnits.filter(u => u.cost <= budget);
+        if (affordable.length === 0) break;
+
+        const chosen = affordable[Math.floor(Math.random() * affordable.length)];
+        let rx;
+        if (chosen.type === 'melee') {
+            rx = isBlue
+                ? minX + (maxX - minX) * (0.45 + Math.random() * 0.55)
+                : minX + (maxX - minX) * (Math.random() * 0.55);
+        } else {
+            rx = isBlue
+                ? minX + (maxX - minX) * (Math.random() * 0.65)
+                : minX + (maxX - minX) * (0.35 + Math.random() * 0.65);
+        }
+        const ry = minY + Math.random() * (maxY - minY);
+
+        let overlap = false;
+        for (let u of units) {
+            if (Math.hypot(u.x - rx, u.y - ry) < (u.def.radius + chosen.radius) * 1.1) {
+                overlap = true;
+                break;
+            }
+        }
+        if (!overlap) {
+            units.push(createUnitInstance(team, chosen, rx, ry));
+            budget -= chosen.cost;
+            if (!teams[team].infinite) {
+                teams[team].gold -= chosen.cost;
+            }
+        }
+    }
+    updateGoldDisplays();
+    showToast('Ordu savaş düzenine geçti!');
+}
+
+function clearArmy(team) {
+    if (gameState !== 'setup') return;
+    if (appMode === 'simulation' && team === 'red') return;
+
+    units = units.filter(u => u.team !== team);
+    if (appMode === 'simulation' && team === 'blue') {
+        teams.blue.gold = getCampaignStageConfig(campaignProgress.stage).playerGold;
+    } else {
+        teams[team].gold = EDITOR_GOLD;
+    }
+    updateGoldDisplays();
+}
+
+function startBattle() {
+    const blueCount = units.filter(u => u.team === 'blue').length;
+    const redCount = units.filter(u => u.team === 'red').length;
+
+    if (blueCount === 0 || redCount === 0) {
+        showToast('Savaşı başlatmak için sahaya en az 1 asker koymalısın!');
+        return;
+    }
+
+    savedSetupUnits = units.map(u => ({
+        team: u.team,
+        unitId: u.def.id,
+        x: u.x,
+        y: u.y
+    }));
+
+    gameState = 'battle';
+    if (eraserMode) toggleEraser();
+
+    document.getElementById('bottomDockWrapper').classList.add('hidden');
+    document.getElementById('startBattleBtn').classList.add('hidden');
+    document.getElementById('pauseBattleBtn').classList.remove('hidden');
+    document.getElementById('resetBattleBtn').classList.remove('hidden');
+    document.getElementById('battleHud').classList.remove('hidden');
+
+    showToast('⚔️ SAVAŞ BAŞLADI!');
+}
+
+function togglePause() {
+    if (gameState === 'battle') {
+        gameState = 'paused';
+        document.getElementById('pauseBattleBtn').textContent = '▶️ Devam Et';
+    } else if (gameState === 'paused') {
+        gameState = 'battle';
+        document.getElementById('pauseBattleBtn').textContent = '⏸️ Duraklat';
+    }
+}
+
+function resetToSetup() {
+    gameState = 'setup';
+    projectiles = [];
+    particles = [];
+    craters = [];
+
+    if (savedSetupUnits.length > 0) {
+        units = savedSetupUnits.map(item => createUnitInstance(item.team, UNIT_MAP[item.unitId], item.x, item.y));
+    }
+
+    document.getElementById('bottomDockWrapper').classList.remove('hidden');
+    document.getElementById('startBattleBtn').classList.remove('hidden');
+    document.getElementById('pauseBattleBtn').classList.add('hidden');
+    document.getElementById('pauseBattleBtn').textContent = '⏸️ Duraklat';
+    document.getElementById('resetBattleBtn').classList.add('hidden');
+    document.getElementById('battleHud').classList.add('hidden');
+    document.getElementById('victoryModal').classList.add('hidden');
+}
+
+// ============================================================================
+// KAMERA KONTROLLERİ
+// ============================================================================
+function zoomCamera(delta, screenX = canvas.width / 2, screenY = canvas.height / 2) {
+    const prevZoom = camera.zoom;
+    camera.zoom = Math.min(1.8, Math.max(0.32, camera.zoom + delta));
+    const worldPosBefore = screenToWorld(screenX, screenY, prevZoom);
+    const worldPosAfter = screenToWorld(screenX, screenY, camera.zoom);
+    camera.x += (worldPosBefore.x - worldPosAfter.x);
+    camera.y += (worldPosBefore.y - worldPosAfter.y);
+    clampCamera();
+}
+
+function resetCamera() {
+    camera.x = WORLD_WIDTH / 2;
+    camera.y = WORLD_HEIGHT / 2;
+    camera.zoom = Math.min(canvas.width / (WORLD_WIDTH * 0.72), canvas.height / (WORLD_HEIGHT * 0.85));
+    camera.zoom = Math.max(0.38, Math.min(0.85, camera.zoom));
+}
+
+function clampCamera() {
+    const margin = 300;
+    camera.x = Math.max(-margin, Math.min(WORLD_WIDTH + margin, camera.x));
+    camera.y = Math.max(-margin, Math.min(WORLD_HEIGHT + margin, camera.y));
+}
+
+function screenToWorld(sx, sy, z = camera.zoom) {
+    return {
+        x: (sx - canvas.width / 2) / z + camera.x,
+        y: (sy - canvas.height / 2) / z + camera.y
+    };
+}
+
+// ============================================================================
+// PARÇACIK, HASAR VE SİMÜLASYON GÜNCELLEMESİ
+// ============================================================================
+function spawnDust(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 15 + Math.random() * 55;
+        particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2 + Math.random() * 4,
+            color,
+            alpha: 0.85,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7
+        });
+    }
+}
+
+function spawnExplosion(x, y, radius, colorPrimary = '#f97316') {
+    craters.push({ x, y, radius: radius * 0.65, alpha: 0.45 });
+    if (craters.length > 130) craters.shift();
+
+    for (let i = 0; i < 18; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 30 + Math.random() * 140;
+        particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 4 + Math.random() * 8,
+            color: i % 2 === 0 ? colorPrimary : '#facc15',
+            alpha: 1,
+            life: 0.4 + Math.random() * 0.4,
+            maxLife: 0.8
+        });
+    }
+}
+
+function applyDamage(target, amount) {
+    target.hp -= amount;
+    target.hitFlash = 0.12;
+    spawnDust(target.x, target.y, 3, target.team === 'blue' ? '#93c5fd' : teams.red.colorLight);
+
+    if (target.hp <= 0) {
+        target.hp = 0;
+        if (target.def.radius >= 24) {
+            spawnExplosion(target.x, target.y, target.def.radius * 1.4, '#ef4444');
+        } else {
+            spawnDust(target.x, target.y, 10, target.team === 'blue' ? '#3b82f6' : teams.red.colorPrimary);
+        }
+    }
+}
+
+function updateWeather(dt) {
+    if (currentMap === 'rainstorm' || currentMap === 'rainforest') {
+        for (let wp of weatherParticles) {
+            wp.x -= wp.speed * 0.25 * dt;
+            wp.y += wp.speed * dt;
+            if (wp.y > WORLD_HEIGHT) {
+                wp.y = -20;
+                wp.x = Math.random() * WORLD_WIDTH;
+            }
+            if (wp.x < 0) wp.x += WORLD_WIDTH;
+        }
+        if (currentMap === 'rainstorm' && Math.random() < 0.004) {
+            lightningFlash = 0.35;
+        }
+        if (lightningFlash > 0) lightningFlash -= dt;
+    } else if (currentMap === 'volcano') {
+        for (let wp of weatherParticles) {
+            wp.x += wp.drift * dt;
+            wp.y += wp.speedY * dt;
+            if (wp.y < 0) {
+                wp.y = WORLD_HEIGHT + 10;
+                wp.x = Math.random() * WORLD_WIDTH;
+            }
+        }
+    } else if (currentMap === 'pinkish') {
+        for (let wp of weatherParticles) {
+            wp.phase += dt * 2.5;
+            wp.x += (wp.speedX + Math.sin(wp.phase) * 18) * dt;
+            wp.y += wp.speedY * dt;
+            if (wp.y > WORLD_HEIGHT) wp.y = -10;
+            if (wp.x > WORLD_WIDTH) wp.x = -10;
+        }
+    }
+}
+
+function updateSimulation(dt) {
+    heliRotorAngle += dt * 22;
+    updateWeather(dt);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= dt;
+        p.alpha = Math.max(0, p.life / p.maxLife);
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (gameState !== 'battle') return;
+
+    // Mermiler
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const proj = projectiles[i];
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.traveled += proj.speed * dt;
+
+        if (proj.kind === 'rocket' || proj.kind === 'missile' || proj.kind === 'plasma' || proj.kind === 'fire_log') {
+            particles.push({
+                x: proj.x, y: proj.y,
+                vx: (Math.random() - 0.5) * 18,
+                vy: (Math.random() - 0.5) * 18,
+                size: proj.kind === 'fire_log' ? 5 : 3.5,
+                color: proj.kind === 'plasma' ? '#38bdf8' : (proj.kind === 'fire_log' ? '#f97316' : '#cbd5e1'),
+                alpha: 0.75,
+                life: 0.25,
+                maxLife: 0.25
+            });
+        }
+
+        let hit = false;
+        for (let u of units) {
+            if (u.hp <= 0 || u.team === proj.team) continue;
+            if (Math.hypot(u.x - proj.x, u.y - proj.y) <= u.def.radius + 6) {
+                hit = true;
+                if (proj.splash) {
+                    const expColor = (proj.kind === 'plasma' || proj.kind === 'orbital') ? '#38bdf8' : '#f97316';
+                    spawnExplosion(proj.x, proj.y, proj.splash, expColor);
+                    for (let other of units) {
+                        if (other.hp > 0 && other.team !== proj.team) {
+                            const d2 = Math.hypot(other.x - proj.x, other.y - proj.y);
+                            if (d2 <= proj.splash + other.def.radius) {
+                                const falloff = 1 - (d2 / (proj.splash + other.def.radius + 10)) * 0.5;
+                                applyDamage(other, Math.ceil(proj.damage * falloff));
+                            }
+                        }
+                    }
+                } else {
+                    applyDamage(u, proj.damage);
+                }
+                break;
+            }
+        }
+
+        if (hit || proj.traveled >= proj.maxRange) {
+            if (!hit && proj.splash) {
+                spawnExplosion(proj.x, proj.y, proj.splash * 0.8, '#f97316');
+            }
+            projectiles.splice(i, 1);
+        }
+    }
+
+    const blueUnits = [];
+    const redUnits = [];
+    for (let u of units) {
+        if (u.hp > 0) {
+            if (u.team === 'blue') blueUnits.push(u);
+            else redUnits.push(u);
+        }
+    }
+
+    document.getElementById('hudBlueCount').textContent = blueUnits.length;
+    document.getElementById('hudRedCount').textContent = redUnits.length;
+
+    if (blueUnits.length === 0 || redUnits.length === 0) {
+        endBattle(blueUnits.length > 0 ? 'blue' : 'red', blueUnits.length, redUnits.length);
+        return;
+    }
+
+    for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (u.hp <= 0) continue;
+
+        if (u.cooldownTimer > 0) u.cooldownTimer -= dt;
+        if (u.attackAnim > 0) u.attackAnim -= dt;
+        if (u.hitFlash > 0) u.hitFlash -= dt;
+
+        const enemies = u.team === 'blue' ? redUnits : blueUnits;
+        let nearest = null;
+        let minDist = Infinity;
+
+        for (let e of enemies) {
+            const d = Math.hypot(e.x - u.x, e.y - u.y);
+            if (d < minDist) {
+                minDist = d;
+                nearest = e;
+            }
+        }
+
+        if (nearest) {
+            const dx = nearest.x - u.x;
+            const dy = nearest.y - u.y;
+            const targetAngle = Math.atan2(dy, dx);
+            u.angle = targetAngle;
+
+            const effectiveRange = u.def.range + nearest.def.radius;
+
+            if (minDist > effectiveRange) {
+                u.vx = Math.cos(targetAngle) * u.def.speed;
+                u.vy = Math.sin(targetAngle) * u.def.speed;
+            } else {
+                if (u.def.type === 'air') {
+                    u.vx = Math.cos(targetAngle + Math.PI / 2) * (u.def.speed * 0.35);
+                    u.vy = Math.sin(targetAngle + Math.PI / 2) * (u.def.speed * 0.35);
+                } else {
+                    u.vx *= 0.7;
+                    u.vy *= 0.7;
+                }
+
+                if (u.cooldownTimer <= 0) {
+                    performAttack(u, nearest);
+                    u.cooldownTimer = u.def.cooldown;
+                    u.attackAnim = 0.18;
+                }
+            }
+        }
+
+        if (u.def.type !== 'air') {
+            for (let j = i + 1; j < units.length; j++) {
+                const other = units[j];
+                if (other.hp <= 0 || other.def.type === 'air') continue;
+                const sdx = other.x - u.x;
+                const sdy = other.y - u.y;
+                const sdist = Math.hypot(sdx, sdy);
+                const minSep = u.def.radius + other.def.radius + 2;
+                if (sdist > 0 && sdist < minSep) {
+                    const push = (minSep - sdist) * 0.5;
+                    const nx = sdx / sdist;
+                    const ny = sdy / sdist;
+                    u.x -= nx * push;
+                    u.y -= ny * push;
+                    other.x += nx * push;
+                    other.y += ny * push;
+                }
+            }
+        }
+
+        u.x += u.vx * dt;
+        u.y += u.vy * dt;
+        u.x = Math.max(30, Math.min(WORLD_WIDTH - 30, u.x));
+        u.y = Math.max(30, Math.min(WORLD_HEIGHT - 30, u.y));
+    }
+
+    units = units.filter(u => u.hp > 0);
+}
+
+function performAttack(attacker, target) {
+    const def = attacker.def;
+    if (def.type === 'melee') {
+        if (def.splash) {
+            spawnDust(target.x, target.y, 8, '#facc15');
+            for (let other of units) {
+                if (other.hp > 0 && other.team !== attacker.team) {
+                    if (Math.hypot(other.x - target.x, other.y - target.y) <= def.splash + other.def.radius) {
+                        applyDamage(other, def.damage);
+                    }
+                }
+            }
+        } else {
+            applyDamage(target, def.damage);
+        }
+    } else {
+        const angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+        const finalAngle = angle + (Math.random() - 0.5) * 0.06;
+        const projSpeeds = {
+            arrow: 540, magic_arrow: 630, boulder: 430, fire_log: 450,
+            bullet: 890, shell: 690, rocket: 650, missile: 730,
+            laser: 1060, laser_heavy: 990, plasma: 770, orbital: 1160
+        };
+        const spd = projSpeeds[def.proj] || 700;
+        const spawnDist = def.radius + 8;
+
+        projectiles.push({
+            team: attacker.team,
+            kind: def.proj,
+            x: attacker.x + Math.cos(finalAngle) * spawnDist,
+            y: attacker.y + Math.sin(finalAngle) * spawnDist,
+            vx: Math.cos(finalAngle) * spd,
+            vy: Math.sin(finalAngle) * spd,
+            angle: finalAngle,
+            speed: spd,
+            damage: def.damage,
+            splash: def.splash || 0,
+            traveled: 0,
+            maxRange: def.range + 85
+        });
+    }
+}
+
+function endBattle(winnerTeam, blueAlive, redAlive) {
+    gameState = 'gameover';
+    const modal = document.getElementById('victoryModal');
+    const title = document.getElementById('winnerTitle');
+    const subtitle = document.getElementById('winnerSubtitle');
+    const badge = document.getElementById('winnerBadge');
+    const unlockBanner = document.getElementById('eraUnlockBanner');
+
+    unlockBanner.classList.add('hidden');
+    document.getElementById('statBlueAlive').textContent = `${blueAlive} Birim`;
+    document.getElementById('statRedAlive').textContent = `${redAlive} Birim`;
+
+    if (appMode === 'editor') {
+        document.getElementById('editorModalActions').classList.remove('hidden');
+        document.getElementById('campaignModalActions').classList.add('hidden');
+        document.getElementById('statEnemyHeader').textContent = 'KIRMIZI HAYATTA KALAN';
+
+        if (winnerTeam === 'blue') {
+            title.textContent = 'MAVİ TAKIM KAZANDI!';
+            title.className = 'text-2xl sm:text-3xl font-black mb-1 tracking-tight text-blue-400';
+            badge.textContent = '🏆';
+            badge.className = 'w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl shadow-lg bg-blue-600/30 border-2 border-blue-400';
+        } else {
+            title.textContent = 'KIRMIZI TAKIM KAZANDI!';
+            title.className = 'text-2xl sm:text-3xl font-black mb-1 tracking-tight text-red-400';
+            badge.textContent = '🏆';
+            badge.className = 'w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl shadow-lg bg-red-600/30 border-2 border-red-400';
+        }
+        subtitle.textContent = 'Savaş meydanında mutlak zafer kazanıldı.';
+    } else {
+        // SİMÜLASYON MODU SONUCU
+        document.getElementById('editorModalActions').classList.add('hidden');
+        document.getElementById('campaignModalActions').classList.remove('hidden');
+        const cfg = getCampaignStageConfig(campaignProgress.stage);
+        document.getElementById('statEnemyHeader').textContent = `${cfg.enemyName.toUpperCase()} KALAN`;
+
+        if (winnerTeam === 'blue') {
+            title.textContent = `SAVAŞ ${cfg.subStage}/${cfg.subTotal} KAZANILDI!`;
+            title.className = 'text-2xl sm:text-3xl font-black mb-1 tracking-tight text-emerald-400';
+            badge.textContent = '👑';
+            badge.className = 'w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl shadow-lg bg-emerald-600/30 border-2 border-emerald-400';
+            subtitle.textContent = `${cfg.enemyName} ordusu bozguna uğratıldı!`;
+
+            document.getElementById('campNextBtn').classList.remove('hidden');
+
+            // Çağ Atlama Kontrolü
+            if (campaignProgress.stage === 30) {
+                unlockBanner.classList.remove('hidden');
+                unlockBanner.innerHTML = '🎉 KADINLAR BİRLİĞİ YENİLDİ! <br><strong>ORTA ÇAĞ (5.000 💰)</strong> AÇILDI! Sıradaki rakip: Suikastçılar!';
+            } else if (campaignProgress.stage === 80) {
+                unlockBanner.classList.remove('hidden');
+                unlockBanner.innerHTML = '🎉 SUİKASTÇILAR KRALLIĞI YENİLDİ! <br><strong>TEKNOLOJİ ÇAĞI (10.000 💰)</strong> AÇILDI! Sıradaki rakip: Uzaylılar!';
+            } else if (campaignProgress.stage === 180) {
+                unlockBanner.classList.remove('hidden');
+                unlockBanner.innerHTML = '🏆 UZAYLILAR İMPARATORLUĞU YENİLDİ! <br><strong>İLERİ ÇAĞ (15.000 💰)</strong> AÇILDI! Evrenin Hükümdarı Oldun!';
+            }
+        } else {
+            title.textContent = 'YENİLGİ!';
+            title.className = 'text-2xl sm:text-3xl font-black mb-1 tracking-tight text-rose-400';
+            badge.textContent = '💀';
+            badge.className = 'w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl shadow-lg bg-rose-600/30 border-2 border-rose-400';
+            subtitle.textContent = `${cfg.enemyName} bu savaşı kazandı. Ordunu yeniden düzenleyip tekrar dene!`;
+            document.getElementById('campNextBtn').classList.add('hidden');
+        }
+    }
+
+    modal.classList.remove('hidden');
+}
+
+// ============================================================================
+// ÇİZİM (RENDER) MOTORU - 8 BİYOM + GERÇEKÇİ GÖLGELER + SİLAHLAR
+// ============================================================================
+function drawTerrain() {
+    const themes = {
+        desert: { bg: '#d9a05b', grid: 'rgba(180, 115, 45, 0.16)', border: '#92400e' },
+        nature: { bg: '#4d7c3f', grid: 'rgba(30, 65, 25, 0.16)', border: '#14532d' },
+        arctic: { bg: '#dbeafe', grid: 'rgba(148, 163, 184, 0.25)', border: '#0284c7' },
+        swamp: { bg: '#3f4e3c', grid: 'rgba(20, 30, 18, 0.22)', border: '#1a2e05' },
+        rainforest: { bg: '#1e4620', grid: 'rgba(10, 35, 12, 0.25)', border: '#052e16' },
+        volcano: { bg: '#272324', grid: 'rgba(239, 68, 68, 0.14)', border: '#991b1b' },
+        rainstorm: { bg: '#2c353d', grid: 'rgba(15, 23, 42, 0.28)', border: '#0f172a' },
+        pinkish: { bg: '#f9a8d4', grid: 'rgba(219, 39, 119, 0.15)', border: '#be185d' }
+    };
+
+    const t = themes[currentMap] || themes.desert;
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    // Zemin Izgarası
+    ctx.strokeStyle = t.grid;
+    ctx.lineWidth = 2;
+    const step = 120;
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_WIDTH; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, WORLD_HEIGHT);
+    }
+    for (let y = 0; y <= WORLD_HEIGHT; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(WORLD_WIDTH, y);
+    }
+    ctx.stroke();
+
+    // Biyoma Özgü Dekorasyonlar
+    for (let p of mapProps) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        if (currentMap === 'desert') {
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.beginPath(); ctx.arc(6, 8, p.size * 0.7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = p.variant === 0 ? '#a16207' : '#92400e';
+            ctx.beginPath(); ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2); ctx.fill();
+        } else if (currentMap === 'nature' || currentMap === 'rainforest') {
+            const isJungle = currentMap === 'rainforest';
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.beginPath(); ctx.arc(9, 11, p.size * (isJungle ? 1.15 : 0.9), 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = isJungle ? (p.variant === 0 ? '#064e3b' : '#14532d') : (p.variant === 0 ? '#166534' : '#15803d');
+            ctx.beginPath(); ctx.arc(0, 0, p.size * (isJungle ? 1.05 : 0.85), 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = isJungle ? '#10b981' : '#22c55e';
+            ctx.beginPath(); ctx.arc(-p.size * 0.22, -p.size * 0.22, p.size * 0.42, 0, Math.PI * 2); ctx.fill();
+        } else if (currentMap === 'arctic') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+            ctx.beginPath(); ctx.arc(6, 8, p.size * 0.75, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2); ctx.fill();
+        } else if (currentMap === 'swamp' || currentMap === 'rainstorm') {
+            ctx.fillStyle = currentMap === 'rainstorm' ? '#1e293b' : '#1e291e';
+            ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.15, p.size * 0.75, p.angle, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = currentMap === 'rainstorm' ? '#475569' : '#4d7c0f';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        } else if (currentMap === 'volcano') {
+            // Magma Çatlağı / Lav Gölü
+            ctx.fillStyle = '#ea580c';
+            ctx.beginPath(); ctx.ellipse(0, 0, p.size * 0.95, p.size * 0.55, p.angle, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.ellipse(0, 0, p.size * 0.5, p.size * 0.25, p.angle, 0, Math.PI * 2); ctx.fill();
+        } else if (currentMap === 'pinkish') {
+            // Pembe Kiraz Ağacı / Kristal Çiçek
+            ctx.fillStyle = 'rgba(131, 24, 67, 0.18)';
+            ctx.beginPath(); ctx.arc(7, 9, p.size * 0.85, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = p.variant === 0 ? '#ec4899' : '#f472b6';
+            ctx.beginPath(); ctx.arc(0, 0, p.size * 0.8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fce7f3';
+            ctx.beginPath(); ctx.arc(-p.size * 0.2, -p.size * 0.2, p.size * 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    for (let c of craters) {
+        ctx.fillStyle = `rgba(15, 15, 15, ${c.alpha})`;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.strokeStyle = t.border;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    if (gameState === 'setup') {
+        const midX = WORLD_WIDTH / 2;
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.06)';
+        ctx.fillRect(0, 0, midX, WORLD_HEIGHT);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.06)';
+        ctx.fillRect(midX, 0, midX, WORLD_HEIGHT);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([18, 14]);
+        ctx.beginPath();
+        ctx.moveTo(midX, 0);
+        ctx.lineTo(midX, WORLD_HEIGHT);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+function drawWeatherEffects() {
+    if (currentMap === 'rainstorm' || currentMap === 'rainforest') {
+        ctx.strokeStyle = currentMap === 'rainstorm' ? 'rgba(186, 230, 253, 0.45)' : 'rgba(186, 230, 253, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let wp of weatherParticles) {
+            ctx.moveTo(wp.x, wp.y);
+            ctx.lineTo(wp.x - wp.len * 0.25, wp.y + wp.len);
+        }
+        ctx.stroke();
+
+        if (lightningFlash > 0) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${lightningFlash * 0.45})`;
+            ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        }
+    } else if (currentMap === 'volcano') {
+        ctx.fillStyle = '#fb923c';
+        for (let wp of weatherParticles) {
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (currentMap === 'pinkish') {
+        ctx.fillStyle = '#fdf2f8';
+        for (let wp of weatherParticles) {
+            ctx.beginPath();
+            ctx.ellipse(wp.x, wp.y, wp.size, wp.size * 0.6, wp.phase, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+}
+
+function drawUnitWeaponVisual(u) {
+    const r = u.def.radius;
+    const w = u.def.weapon;
+    const kick = u.attackAnim > 0 ? 5 : 0;
+
+    ctx.save();
+    ctx.rotate(u.angle);
+    ctx.lineCap = 'round';
+
+    if (w === 'club' || w === 'sword' || w === 'crown_sword' || w === 'mace' || w === 'horse_mace') {
+        ctx.lineWidth = (w === 'club' || w === 'mace' || w === 'horse_mace') ? 5 : 3.5;
+        ctx.strokeStyle = w === 'club' ? '#78350f' : '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.5, r * 0.35);
+        ctx.lineTo(r + 13 + kick, r * 0.1);
+        ctx.stroke();
+        if (w === 'mace' || w === 'horse_mace') {
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(r + 14 + kick, r * 0.1, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (w === 'spear' || w === 'shield_spear' || w === 'horse_spear') {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.55);
+        ctx.lineTo(r + 19 + kick, r * 0.55);
+        ctx.stroke();
+        if (w === 'shield_spear') {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 2, -0.9, 0.3);
+            ctx.stroke();
+        }
+    } else if (w === 'dualaxe') {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.5, -r * 0.6);
+        ctx.lineTo(r + 11 + kick, -r * 0.4);
+        ctx.moveTo(r * 0.5, r * 0.6);
+        ctx.lineTo(r + 11 + kick, r * 0.4);
+        ctx.stroke();
+    } else if (w === 'bow' || w === 'longbow' || w === 'crown_bow' || w === 'horse_bow') {
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(r * 0.4, 0, r * 0.95, -Math.PI / 2.4, Math.PI / 2.4);
+        ctx.stroke();
+    } else if (w === 'catapult') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-r * 0.8, -r * 0.65, r * 1.6, r * 1.3);
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, 0);
+        ctx.lineTo(r * 0.9 - kick, 0);
+        ctx.stroke();
+    } else if (w === 'rifle' || w === 'commander' || w === 'laser_rifle') {
+        ctx.fillStyle = w === 'laser_rifle' ? '#06b6d4' : '#0f172a';
+        ctx.fillRect(r * 0.4 - kick * 0.5, -2.5, r + 9, 5);
+    } else if (w === 'car') {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, -3.5, r + 11, 7);
+    } else if (w === 'tank' || w === 'plasma_tank') {
+        ctx.fillStyle = w === 'plasma_tank' ? '#0284c7' : '#1e293b';
+        ctx.fillRect(0, -4.5, r + 16 - kick, 9);
+    } else if (w === 'heli') {
+        ctx.save();
+        ctx.rotate(heliRotorAngle);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.45, 0); ctx.lineTo(r * 1.45, 0);
+        ctx.moveTo(0, -r * 1.45); ctx.lineTo(0, r * 1.45);
+        ctx.stroke();
+        ctx.restore();
+    } else if (w === 'jet' || w === 'bomber' || w === 'starship') {
+        ctx.fillStyle = w === 'starship' ? '#c026d3' : '#334155';
+        ctx.beginPath();
+        ctx.moveTo(r + 10, 0);
+        ctx.lineTo(-r * 0.7, -r * 1.35);
+        ctx.lineTo(-r * 0.4, 0);
+        ctx.lineTo(-r * 0.7, r * 1.35);
+        ctx.closePath();
+        ctx.fill();
+    } else if (w === 'mech') {
+        ctx.fillStyle = '#4f46e5';
+        ctx.fillRect(r * 0.2, -r * 0.85, r + 8, 6);
+        ctx.fillRect(r * 0.2, r * 0.85 - 6, r + 8, 6);
+    } else if (w === 'energy_blade') {
+        ctx.strokeStyle = '#d946ef';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.5, 0);
+        ctx.lineTo(r + 15 + kick, 0);
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+function drawUnit(u) {
+    const r = u.def.radius;
+    const isBlue = u.team === 'blue';
+    const isAir = u.def.type === 'air';
+    const teamStyle = isBlue ? teams.blue : teams.red;
+
+    // Gölge
+    const shadowOffsetX = isAir ? 28 : 5;
+    const shadowOffsetY = isAir ? 36 : 7;
+    ctx.fillStyle = isAir ? 'rgba(0, 0, 0, 0.22)' : 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.arc(u.x + shadowOffsetX, u.y + shadowOffsetY, r * (isAir ? 0.92 : 1.02), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(u.x, u.y);
+
+    if (u.def.aura) {
+        ctx.strokeStyle = isBlue ? 'rgba(96, 165, 250, 0.45)' : 'rgba(250, 204, 21, 0.5)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    drawUnitWeaponVisual(u);
+
+    // Yuvarlak Gövde
+    const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    if (u.hitFlash > 0) {
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(1, '#fef08a');
+    } else {
+        grad.addColorStop(0, teamStyle.colorLight);
+        grad.addColorStop(0.65, teamStyle.colorPrimary);
+        grad.addColorStop(1, teamStyle.colorDark);
+    }
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = r >= 25 ? 3 : 2;
+    ctx.strokeStyle = teamStyle.ringColor;
+    ctx.stroke();
+
+    // Yuvarlağın İçinde Can Değeri (HP)
+    const hpText = Math.max(0, Math.ceil(u.hp)).toString();
+    const fontSize = Math.max(10, Math.min(16, Math.floor(r * 0.78)));
+    ctx.font = `900 ${fontSize}px Inter, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeText(hpText, 0, 0.5);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(hpText, 0, 0.5);
+
+    ctx.restore();
+}
+
+function drawProjectiles() {
+    for (let p of projectiles) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+
+        if (p.kind === 'arrow' || p.kind === 'magic_arrow') {
+            ctx.strokeStyle = p.kind === 'magic_arrow' ? '#f472b6' : '#fef3c7';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
+        } else if (p.kind === 'boulder' || p.kind === 'fire_log') {
+            ctx.fillStyle = p.kind === 'fire_log' ? '#ea580c' : '#57534e';
+            ctx.beginPath(); ctx.arc(0, 0, p.kind === 'fire_log' ? 9 : 8, 0, Math.PI * 2); ctx.fill();
+            if (p.kind === 'fire_log') {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (p.kind === 'bullet') {
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-6, -1.5, 12, 3);
+        } else if (p.kind === 'shell') {
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === 'rocket' || p.kind === 'missile') {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-9, -3, 18, 6);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(-10, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === 'laser' || p.kind === 'laser_heavy' || p.kind === 'orbital') {
+            ctx.strokeStyle = p.kind === 'orbital' ? '#e879f9' : '#22d3ee';
+            ctx.lineWidth = p.kind === 'orbital' ? 6 : 3.5;
+            ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+        } else if (p.kind === 'plasma') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+}
+
+function drawPlacementGhost() {
+    if (gameState !== 'setup' || appMode === 'menu' || eraserMode || isDraggingCamera) return;
+    const midX = WORLD_WIDTH / 2;
+    if (mouseWorld.x < 35 || mouseWorld.x > WORLD_WIDTH - 35 || mouseWorld.y < 35 || mouseWorld.y > WORLD_HEIGHT - 35) return;
+    if (Math.abs(mouseWorld.x - midX) < 25) return;
+    if (appMode === 'simulation' && mouseWorld.x >= midX) return;
+
+    const team = mouseWorld.x < midX ? 'blue' : 'red';
+    const def = UNIT_MAP[teams[team].selectedUnitId];
+    if (!def) return;
+
+    ctx.save();
+    ctx.translate(mouseWorld.x, mouseWorld.y);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = team === 'blue' ? '#3b82f6' : teams.red.colorPrimary;
+    ctx.beginPath();
+    ctx.arc(0, 0, def.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (def.range > 60) {
+        ctx.strokeStyle = team === 'blue' ? 'rgba(96, 165, 250, 0.35)' : 'rgba(248, 113, 113, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, def.range, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+
+    drawTerrain();
+
+    for (let u of units) {
+        if (u.def.type !== 'air') drawUnit(u);
+    }
+    drawProjectiles();
+    for (let u of units) {
+        if (u.def.type === 'air') drawUnit(u);
+    }
+
+    for (let p of particles) {
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    drawWeatherEffects();
+    drawPlacementGhost();
+
+    ctx.restore();
+}
+
+// ============================================================================
+// ANA DÖNGÜ VE OLAY DİNLEYİCİLERİ
+// ============================================================================
+let lastTime = performance.now();
+function gameLoop(now) {
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // Oyun hızına göre simülasyon adımı (1x, 2x, 3x)
+    const steps = gameState === 'battle' ? gameSpeed : 1;
+    for (let s = 0; s < steps; s++) {
+        updateSimulation(rawDt);
+    }
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('mousedown', e => {
+    if (appMode === 'menu') return;
+    lastMouse = { x: e.clientX, y: e.clientY };
+    mouseWorld = screenToWorld(e.clientX, e.clientY);
+
+    if (e.button === 1 || spacePressed || gameState !== 'setup') {
+        isDraggingCamera = true;
+        canvas.style.cursor = 'grabbing';
+        return;
+    }
+    if (e.button === 2) {
+        tryEraseUnitAt(mouseWorld.x, mouseWorld.y);
+        return;
+    }
+    if (e.button === 0) {
+        if (eraserMode) tryEraseUnitAt(mouseWorld.x, mouseWorld.y);
+        else tryPlaceUnitAt(mouseWorld.x, mouseWorld.y);
+        isPaintingUnits = true;
+    }
+});
+
+window.addEventListener('mousemove', e => {
+    if (appMode === 'menu') return;
+    const dx = e.clientX - lastMouse.x;
+    const dy = e.clientY - lastMouse.y;
+    lastMouse = { x: e.clientX, y: e.clientY };
+    mouseWorld = screenToWorld(e.clientX, e.clientY);
+
+    if (isDraggingCamera) {
+        camera.x -= dx / camera.zoom;
+        camera.y -= dy / camera.zoom;
+        clampCamera();
+        return;
+    }
+
+    if (isPaintingUnits && gameState === 'setup') {
+        if (eraserMode) tryEraseUnitAt(mouseWorld.x, mouseWorld.y);
+        else tryPlaceUnitAt(mouseWorld.x, mouseWorld.y);
+    }
+});
+
+window.addEventListener('mouseup', () => {
+    isDraggingCamera = false;
+    isPaintingUnits = false;
+    canvas.style.cursor = eraserMode ? 'not-allowed' : 'crosshair';
+});
+
+canvas.addEventListener('wheel', e => {
+    if (appMode === 'menu') return;
+    e.preventDefault();
+    zoomCamera(e.deltaY < 0 ? 0.1 : -0.1, e.clientX, e.clientY);
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+        spacePressed = true;
+        if (!isDraggingCamera) canvas.style.cursor = 'grab';
+    }
+});
+
+window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+        spacePressed = false;
+        if (!isDraggingCamera) canvas.style.cursor = eraserMode ? 'not-allowed' : 'crosshair';
+    }
+});
+
+// Dokunmatik Kontroller
+let lastTouchDist = null;
+canvas.addEventListener('touchstart', e => {
+    if (appMode === 'menu') return;
+    if (e.touches.length === 1) {
+        const t = e.touches[0];
+        lastMouse = { x: t.clientX, y: t.clientY };
+        mouseWorld = screenToWorld(t.clientX, t.clientY);
+        if (gameState === 'setup') {
+            if (eraserMode) tryEraseUnitAt(mouseWorld.x, mouseWorld.y);
+            else tryPlaceUnitAt(mouseWorld.x, mouseWorld.y);
+        } else {
+            isDraggingCamera = true;
+        }
+    } else if (e.touches.length === 2) {
+        isDraggingCamera = true;
+        lastTouchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    if (appMode === 'menu') return;
+    e.preventDefault();
+    if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - lastMouse.x;
+        const dy = t.clientY - lastMouse.y;
+        lastMouse = { x: t.clientX, y: t.clientY };
+        if (isDraggingCamera || gameState !== 'setup') {
+            camera.x -= dx / camera.zoom;
+            camera.y -= dy / camera.zoom;
+            clampCamera();
+        }
+    } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+        zoomCamera((dist - lastTouchDist) * 0.003);
+        lastTouchDist = dist;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => {
+    isDraggingCamera = false;
+    lastTouchDist = null;
+});
+
+// Başlangıç
+window.onload = function () {
+    resizeCanvas();
+    resetCamera();
+    generateMapProps();
+    loadCampaignProgress();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
+```
